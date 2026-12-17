@@ -5,6 +5,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 from ravenpay.core.models import (
+    AccountBalance,
+    AccountHolderInfo,
+    BasicUserInfo,
     CollectRequest,
     DisbursementRequest,
     RefundRequest,
@@ -37,3 +40,19 @@ class BaseProvider(ABC):
     def refund(self, request: RefundRequest) -> Transaction:
         """Refund a previous collection."""
         raise NotImplementedError(f"{self.name}: refund not supported")
+
+    def get_balance(self) -> AccountBalance:
+        raise NotImplementedError(f"{self.name}: get_balance not supported")
+
+    def validate_account_holder(self, msisdn: str) -> AccountHolderInfo:
+        raise NotImplementedError(f"{self.name}: validate_account_holder not supported")
+
+    def get_basic_user_info(self, msisdn: str) -> BasicUserInfo:
+        raise NotImplementedError(f"{self.name}: get_basic_user_info not supported")
+
+    def get_disbursement_status(self, reference: str) -> Transaction:
+        raise NotImplementedError(f"{self.name}: get_disbursement_status not supported")
+
+    def get_refund_status(self, reference: str) -> Transaction:
+        raise NotImplementedError(f"{self.name}: get_refund_status not supported")
+

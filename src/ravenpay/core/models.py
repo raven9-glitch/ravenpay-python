@@ -90,3 +90,28 @@ class RefundRequest(BaseModel):
     )
     payer_message: str | None = Field(default=None, max_length=140)
     payee_note: str | None = Field(default=None, max_length=140)
+
+
+class AccountBalance(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    available_balance: Decimal
+    currency: str
+
+
+class AccountHolderInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    msisdn: str
+    active: bool
+
+
+class BasicUserInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    given_name: str | None = None
+    family_name: str | None = None
+    birthdate: str | None = None
+    locale: str | None = None
+    gender: str | None = None
+    status: str | None = None

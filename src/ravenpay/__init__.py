@@ -13,6 +13,9 @@ from ravenpay.core.exceptions import (
     WebhookVerificationError,
 )
 from ravenpay.core.models import (
+    AccountBalance,
+    AccountHolderInfo,
+    BasicUserInfo,
     CollectRequest,
     DisbursementRequest,
     Money,
@@ -31,6 +34,9 @@ __all__ = [
     "MTNAdapter",
     "MTNCredentials",
     "CollectRequest",
+    "AccountBalance",
+    "AccountHolderInfo",
+    "BasicUserInfo",
     "DisbursementRequest",
     "RefundRequest",
     "Money",

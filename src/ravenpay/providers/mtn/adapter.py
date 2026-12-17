@@ -6,6 +6,7 @@ import base64
 import json
 import time
 import uuid
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -15,6 +16,9 @@ from ravenpay.core.exceptions import (
     ProviderError,
 )
 from ravenpay.core.models import (
+    AccountBalance,
+    AccountHolderInfo,
+    BasicUserInfo,
     CollectRequest,
     DisbursementRequest,
     Money,
@@ -244,6 +248,115 @@ class MTNAdapter(BaseProvider):
             provider_transaction_id=mtn_ref,
         )
 
+    def get_balance(self) -> AccountBalance:
+        resp = self._http.get(
+            "/disbursement/v1_0/account/balance",
+            headers=self._disbursement_headers(str(uuid.uuid4())),
+        )
+        if resp.status_code != _HTTP_OK:
+            raise ProviderError(
+                f"MTN balance failed: {resp.status_code}",
+                provider="mtn",
+                status_code=resp.status_code,
+                raw=_safe_json(resp),
+            )
+        data = resp.json()
+        return AccountBalance(
+            available_balance=Decimal(str(data.get("availableBalance", "0"))),
+            currency=str(data.get("currency", "")),
+        )
+
+    def validate_account_holder(self, msisdn: str) -> AccountHolderInfo:
+        resp = self._http.get(
+            f"/disbursement/v1_0/accountholder/msisdn/{msisdn}/active",
+            headers=self._disbursement_headers(str(uuid.uuid4())),
+        )
+        if resp.status_code != _HTTP_OK:
+            raise ProviderError(
+                f"MTN validate account holder failed: {resp.status_code}",
+                provider="mtn",
+                status_code=resp.status_code,
+                raw=_safe_json(resp),
+            )
+        data = resp.json()
+        return AccountHolderInfo(msisdn=msisdn, active=bool(data.get("result", False)))
+
+    def get_basic_user_info(self, msisdn: str) -> BasicUserInfo:
+        resp = self._http.get(
+            f"/disbursement/v1_0/accountholder/msisdn/{msisdn}/basicuserinfo",
+            headers=self._disbursement_headers(str(uuid.uuid4())),
+        )
+        if resp.status_code != _HTTP_OK:
+            raise ProviderError(
+                f"MTN basic user info failed: {resp.status_code}",
+                provider="mtn",
+                status_code=resp.status_code,
+                raw=_safe_json(resp),
+            )
+        data = resp.json()
+        return BasicUserInfo(
+            given_name=data.get("given_name"),
+            family_name=data.get("family_name"),
+            birthdate=data.get("birthdate"),
+            locale=data.get("locale"),
+            gender=data.get("gender"),
+            status=data.get("status"),
+        )
+
+    def get_disbursement_status(self, mtn_reference: str) -> Transaction:
+        resp = self._http.get(
+            f"/disbursement/v1_0/transfer/{mtn_reference}",
+            headers=self._disbursement_headers(mtn_reference),
+        )
+        if resp.status_code != _HTTP_OK:
+            raise ProviderError(
+                f"MTN disbursement status failed: {resp.status_code}",
+                provider="mtn",
+                status_code=resp.status_code,
+                raw=_safe_json(resp),
+            )
+        data = resp.json()
+        status = _map_status(data.get("status", "UNKNOWN"))
+        amount = data.get("amount")
+        currency = data.get("currency")
+        return Transaction(
+            reference=data.get("externalId", mtn_reference),
+            provider="mtn",
+            status=status,
+            amount=Money(amount=amount, currency=currency) if amount and currency else None,
+            provider_transaction_id=mtn_reference,
+            provider_financial_id=data.get("financialTransactionId"),
+            reason=_reason(data),
+            raw=data,
+        )
+
+    def get_refund_status(self, mtn_reference: str) -> Transaction:
+        resp = self._http.get(
+            f"/disbursement/v1_0/refund/{mtn_reference}",
+            headers=self._disbursement_headers(mtn_reference),
+        )
+        if resp.status_code != _HTTP_OK:
+            raise ProviderError(
+                f"MTN refund status failed: {resp.status_code}",
+                provider="mtn",
+                status_code=resp.status_code,
+                raw=_safe_json(resp),
+            )
+        data = resp.json()
+        status = _map_status(data.get("status", "UNKNOWN"))
+        amount = data.get("amount")
+        currency = data.get("currency")
+        return Transaction(
+            reference=data.get("externalId", mtn_reference),
+            provider="mtn",
+            status=status,
+            amount=Money(amount=amount, currency=currency) if amount and currency else None,
+            provider_transaction_id=mtn_reference,
+            provider_financial_id=data.get("financialTransactionId"),
+            reason=_reason(data),
+            raw=data,
+        )
+
     def parse_webhook(self, headers: dict[str, str], body: bytes) -> WebhookEvent:
         try:
             data = json.loads(body.decode("utf-8"))
@@ -304,3 +417,16 @@ def _safe_json(resp: httpx.Response) -> dict[str, Any]:
         return data if isinstance(data, dict) else {"value": data}
     except Exception:
         return {"text": resp.text[:500]}
+
+
+def _reason(data: dict[str, Any]) -> str | None:
+    reason = data.get("reason")
+    if isinstance(reason, dict):
+        code = reason.get("code")
+        msg = reason.get("message")
+        if code and msg:
+            return f"{code}: {msg}"
+        return code or msg
+    if isinstance(reason, str):
+        return reason
+    return None
