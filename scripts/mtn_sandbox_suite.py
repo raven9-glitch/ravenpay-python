@@ -118,10 +118,10 @@ def case_bad_currency() -> str:
 def case_bad_number() -> str:
     client = _client()
     try:
-        client.collect("mtn", _make_request("256700000000"))
+        tx = client.collect("mtn", _make_request("256700000000"))
+        return f"sandbox accepted (202): pending={tx.status} (MTN sandbox does not validate MSISDN)"
     except ProviderError as e:
-        return f"raised status={e.status_code} raw={e.raw}"
-    return "no error raised (unexpected)"
+        return f"raised status={e.status_code} (production behavior)"
 
 
 def case_unknown_reference_status() -> str:
@@ -146,10 +146,10 @@ def case_basic_user_info() -> str:
 def case_balance_sandbox() -> str:
     client = _client()
     try:
-        client.get_balance("mtn")
-        return "unexpected 200"
+        bal = client.get_balance("mtn")
+        return f"balance OK: {bal.available_balance} {bal.currency}"
     except ProviderError as e:
-        return f"raised {e.status_code} (expected 500 in sandbox)"
+        return f"raised {e.status_code} (some sandbox accounts return 500)"
 
 
 def case_validate_holder_sandbox() -> str:

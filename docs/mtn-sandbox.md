@@ -69,3 +69,16 @@ Test setup: existing Collections + Disbursement subscription keys, sandbox envir
 ### Recommended production caveat
 
 Do not call `get_balance()` / `validate_account_holder()` in sandbox expecting 200. In production Uganda, with a funded merchant account, these work. In sandbox, they return 500 with empty body. The SDK surfaces this honestly as `ProviderError(status_code=500)`.
+
+
+## Verified sandbox behavior (v0.3.2 — updated)
+
+| Case | Sandbox behavior | Production behavior |
+|---|---|---|
+| `bad number (256700000000)` | **accepted (202)** — sandbox does not validate MSISDN | rejected (400 `PAYER_NOT_FOUND`) |
+| `get_balance()` | **works** — returns 200 with balance | works |
+| `validate_account_holder(46733123454)` | 500 | works |
+| `get_basic_user_info(46733123454)` | works — returns dummy user `Sand Box` | works |
+| `get_disbursement_status(unknown uuid)` | 404 | 404 |
+
+**Note:** Sandbox behavior can change without warning. The SDK surfaces every response honestly — if MTN accepts a weird number, that's the sandbox telling you it accepts it.
