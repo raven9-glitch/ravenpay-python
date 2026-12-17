@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import time
 import uuid
 from typing import Any
 
@@ -25,15 +26,17 @@ from ravenpay.providers.mtn.credentials import MTNCredentials
 
 _HTTP_OK = 200
 _HTTP_ACCEPTED = 202
+_HTTP_SERVER_ERROR = 500
 
 
 class MTNAdapter(BaseProvider):
     name = "mtn"
 
-    def __init__(self, credentials: MTNCredentials) -> None:
+    def __init__(self, credentials: MTNCredentials, max_retries: int = 3) -> None:
         self._creds = credentials
         self._http = httpx.Client(base_url=credentials.base_url, timeout=30.0)
         self._token: str | None = None
+        self._max_retries = max_retries
 
     def _basic_auth_header(self) -> str:
         raw = f"{self._creds.api_user}:{self._creds.api_key}".encode()
@@ -103,17 +106,34 @@ class MTNAdapter(BaseProvider):
         )
 
     def get_status(self, mtn_reference: str) -> Transaction:
-        resp = self._http.get(
-            f"/collection/v1_0/requesttopay/{mtn_reference}",
-            headers=self._headers(mtn_reference),
-        )
-        if resp.status_code != _HTTP_OK:
-            raise ProviderError(
-                f"MTN status failed: {resp.status_code}",
-                provider="mtn",
-                status_code=resp.status_code,
-                raw=_safe_json(resp),
-            )
+        resp: httpx.Response | None = None
+        for attempt in range(self._max_retries):
+            try:
+                resp = self._http.get(
+                    f"/collection/v1_0/requesttopay/{mtn_reference}",
+                    headers=self._headers(mtn_reference),
+                )
+                if resp.status_code == _HTTP_OK:
+                    break
+                if resp.status_code >= _HTTP_SERVER_ERROR and attempt < self._max_retries - 1:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise ProviderError(
+                    f"MTN status failed: {resp.status_code}",
+                    provider="mtn",
+                    status_code=resp.status_code,
+                    raw=_safe_json(resp),
+                )
+            except httpx.RequestError as exc:
+                if attempt < self._max_retries - 1:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise ProviderError(
+                    f"MTN status network error: {exc}",
+                    provider="mtn",
+                ) from exc
+        if resp is None:
+            raise ProviderError("MTN status failed: no response", provider="mtn")
         data = resp.json()
         status = _map_status(data.get("status", "UNKNOWN"))
         amount = data.get("amount")
@@ -144,9 +164,6 @@ class MTNAdapter(BaseProvider):
         reference_id = data.get("referenceId")
         raw_status = str(data.get("status", ""))
         status = _map_status(raw_status)
-
-        # Sandbox has no cryptographic signature on callbacks.
-        # Callers should confirm with get_status(reference_id) before trusting.
         verified = False
 
         return WebhookEvent(
@@ -156,6 +173,20 @@ class MTNAdapter(BaseProvider):
             verified=verified,
             raw=data,
         )
+
+
+class WebhookDeduplicator:
+    """In-memory duplicate webhook protection."""
+
+    def __init__(self) -> None:
+        self._seen: set[tuple[str | None, TransactionStatus]] = set()
+
+    def is_duplicate(self, event: WebhookEvent) -> bool:
+        key = (event.reference, event.status)
+        if key in self._seen:
+            return True
+        self._seen.add(key)
+        return False
 
 
 def _map_status(raw: str) -> TransactionStatus:
