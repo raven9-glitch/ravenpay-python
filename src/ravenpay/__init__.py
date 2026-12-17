@@ -27,7 +27,7 @@ from ravenpay.core.models import (
 from ravenpay.providers.mtn.adapter import MTNAdapter
 from ravenpay.providers.mtn.credentials import MTNCredentials
 
-__version__ = "0.1.0a0"
+__version__ = "0.3.2"
 
 __all__ = [
     "RavenPay",
