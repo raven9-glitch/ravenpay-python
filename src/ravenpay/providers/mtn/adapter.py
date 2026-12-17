@@ -53,7 +53,7 @@ class MTNAdapter(BaseProvider):
             "/collection/token/",
             headers={
                 "Authorization": self._basic_auth_header(),
-                "Ocp-Apim-Subscription-Key": self._creds.subscription_key,
+                "Ocp-Apim-Subscription-Key": self._disbursement_key(),
                 "Content-Type": "application/json",
             },
             json={},
@@ -74,7 +74,7 @@ class MTNAdapter(BaseProvider):
             "/disbursement/token/",
             headers={
                 "Authorization": self._basic_auth_header(),
-                "Ocp-Apim-Subscription-Key": self._creds.subscription_key,
+                "Ocp-Apim-Subscription-Key": self._disbursement_key(),
                 "Content-Type": "application/json",
             },
             json={},
@@ -96,7 +96,7 @@ class MTNAdapter(BaseProvider):
             "Authorization": f"Bearer {token}",
             "X-Reference-Id": ref,
             "X-Target-Environment": self._creds.environment,
-            "Ocp-Apim-Subscription-Key": self._creds.subscription_key,
+            "Ocp-Apim-Subscription-Key": self._disbursement_key(),
             "Content-Type": "application/json",
         }
 
@@ -106,7 +106,7 @@ class MTNAdapter(BaseProvider):
             "Authorization": f"Bearer {token}",
             "X-Reference-Id": mtn_reference,
             "X-Target-Environment": self._creds.environment,
-            "Ocp-Apim-Subscription-Key": self._creds.subscription_key,
+            "Ocp-Apim-Subscription-Key": self._disbursement_key(),
             "Content-Type": "application/json",
         }
 
@@ -356,6 +356,9 @@ class MTNAdapter(BaseProvider):
             reason=_reason(data),
             raw=data,
         )
+
+    def _disbursement_key(self) -> str:
+        return self._creds.disbursement_subscription_key or self._creds.subscription_key
 
     def parse_webhook(self, headers: dict[str, str], body: bytes) -> WebhookEvent:
         try:

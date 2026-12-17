@@ -63,6 +63,22 @@ print(final.status, final.provider_financial_id)
 
 Full details in [`docs/mtn-sandbox.md`](docs/mtn-sandbox.md).
 
+
+### MTN Uganda endpoints covered
+
+| Endpoint | Method |
+|---|---|
+| Collections (request-to-pay) | `collect()` |
+| Collections status | `get_status()` |
+| Disbursements | `disburse()` |
+| Disbursement status | `get_disbursement_status()` |
+| Refunds | `refund()` |
+| Refund status | `get_refund_status()` |
+| Account balance | `get_balance()` *(sandbox returns 500 — see docs)* |
+| Validate account holder | `validate_account_holder()` *(sandbox returns 500 — see docs)* |
+| Basic user info | `get_basic_user_info()` ✅ returns `Sand Box` in sandbox |
+| Webhooks | `parse_webhook()` |
+
 ## Development
 
 ```fish

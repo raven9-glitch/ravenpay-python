@@ -41,3 +41,31 @@ Three values are required: `Ocp-Apim-Subscription-Key` (Collections subscription
 - Set `MTNCredentials(environment="production")`.
 - Use `UGX` currency and real `2567...` MSISDNs.
 - Call `get_status()` to confirm callbacks before trusting.
+
+
+---
+
+## 10. Account & Disbursement endpoints — sandbox reality (verified 2026-12-17)
+
+Test setup: existing Collections + Disbursement subscription keys, sandbox environment, MSISDN `46733123454`.
+
+| Method | Endpoint | Sandbox result | Notes |
+|---|---|---|---|
+| `get_basic_user_info(msisdn)` | `GET /disbursement/v1_0/accountholder/msisdn/{id}/basicuserinfo` | **✅ Works** | Returns MTN sandbox dummy user: `given_name="Sand"`, `family_name="Box"` |
+| `get_balance()` | `GET /disbursement/v1_0/account/balance` | **500** | MTN sandbox does not implement balance for Collection-only sandbox accounts. Production does. |
+| `validate_account_holder(msisdn)` | `GET /disbursement/v1_0/accountholder/msisdn/{id}/active` | **500** | Same — sandbox limitation, production supported. |
+| `get_disbursement_status(ref)` | `GET /disbursement/v1_0/transfer/{ref}` | **404** for unknown UUID | Expected — the UUID does not correspond to any transfer. |
+| `get_refund_status(ref)` | `GET /disbursement/v1_0/refund/{ref}` | **404** for unknown UUID | Expected. |
+
+**Important:** Disbursement endpoints require a **separate subscription key** from Collections (`MTN_DISBURSEMENT_SUBSCRIPTION_KEY`). Using the Collections key against `/disbursement/token/` returns `401 Unauthorized`.
+
+### Disbursement token
+
+- Endpoint: `POST /disbursement/token/`
+- Body: `{}` (empty JSON required)
+- Headers: `Authorization: Basic <uuid:apiKey>` + `Ocp-Apim-Subscription-Key: <disbursement-key>`
+- Separate token from Collections — cache them independently.
+
+### Recommended production caveat
+
+Do not call `get_balance()` / `validate_account_holder()` in sandbox expecting 200. In production Uganda, with a funded merchant account, these work. In sandbox, they return 500 with empty body. The SDK surfaces this honestly as `ProviderError(status_code=500)`.

@@ -13,6 +13,7 @@ class MTNCredentials:
     api_key: str
     environment: Literal["sandbox", "production"] = "sandbox"
     target_currency: str = "EUR"
+    disbursement_subscription_key: str | None = None
 
     @property
     def base_url(self) -> str:
