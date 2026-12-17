@@ -7,6 +7,8 @@ import time
 from ravenpay.core.exceptions import ProviderNotSupportedError
 from ravenpay.core.models import (
     CollectRequest,
+    DisbursementRequest,
+    RefundRequest,
     Transaction,
     TransactionStatus,
     WebhookEvent,
@@ -39,6 +41,13 @@ class RavenPay:
 
     def get_status(self, provider: str, reference: str) -> Transaction:
         return self._get(provider).get_status(reference)
+
+
+    def disburse(self, provider: str, request: DisbursementRequest) -> Transaction:
+        return self._get(provider).disburse(request)
+
+    def refund(self, provider: str, request: RefundRequest) -> Transaction:
+        return self._get(provider).refund(request)
 
     def parse_webhook(
         self, provider: str, headers: dict[str, str], body: bytes

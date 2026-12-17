@@ -16,7 +16,9 @@ from ravenpay.core.exceptions import (
 )
 from ravenpay.core.models import (
     CollectRequest,
+    DisbursementRequest,
     Money,
+    RefundRequest,
     Transaction,
     TransactionStatus,
     WebhookEvent,
@@ -62,6 +64,37 @@ class MTNAdapter(BaseProvider):
         token: str = resp.json()["access_token"]
         self._token = token
         return token
+
+    def get_disbursement_token(self) -> str:
+        resp = self._http.post(
+            "/disbursement/token/",
+            headers={
+                "Authorization": self._basic_auth_header(),
+                "Ocp-Apim-Subscription-Key": self._creds.subscription_key,
+                "Content-Type": "application/json",
+            },
+            json={},
+        )
+        if resp.status_code != _HTTP_OK:
+            raise AuthenticationError(
+                f"MTN disbursement token failed: {resp.status_code}",
+                provider="mtn",
+                status_code=resp.status_code,
+                raw=_safe_json(resp),
+            )
+        token: str = resp.json()["access_token"]
+        self._disbursement_token = token
+        return token
+
+    def _disbursement_headers(self, ref: str) -> dict[str, str]:
+        token = getattr(self, "_disbursement_token", None) or self.get_disbursement_token()
+        return {
+            "Authorization": f"Bearer {token}",
+            "X-Reference-Id": ref,
+            "X-Target-Environment": self._creds.environment,
+            "Ocp-Apim-Subscription-Key": self._creds.subscription_key,
+            "Content-Type": "application/json",
+        }
 
     def _headers(self, mtn_reference: str) -> dict[str, str]:
         token = self._token or self.get_access_token()
@@ -147,6 +180,68 @@ class MTNAdapter(BaseProvider):
             provider_financial_id=data.get("financialTransactionId"),
             reason=data.get("reason"),
             raw=data,
+        )
+
+    def disburse(self, request: DisbursementRequest) -> Transaction:
+        mtn_ref = str(uuid.uuid4())
+        external_id = request.reference or mtn_ref
+        body = {
+            "amount": str(int(request.amount.amount)),
+            "currency": request.amount.currency,
+            "externalId": external_id,
+            "payee": {"partyIdType": "MSISDN", "partyId": request.msisdn},
+            "payerMessage": request.payer_note or "RavenPay disbursement",
+            "payeeNote": request.payee_message or "RavenPay disbursement",
+        }
+        resp = self._http.post(
+            "/disbursement/v1_0/transfer",
+            headers=self._disbursement_headers(mtn_ref),
+            json=body,
+        )
+        if resp.status_code not in (_HTTP_OK, _HTTP_ACCEPTED):
+            raise ProviderError(
+                f"MTN disburse failed: {resp.status_code}",
+                provider="mtn",
+                status_code=resp.status_code,
+                raw=_safe_json(resp),
+            )
+        return Transaction(
+            reference=request.reference,
+            provider="mtn",
+            status=TransactionStatus.PENDING,
+            amount=request.amount,
+            msisdn=request.msisdn,
+            provider_transaction_id=mtn_ref,
+        )
+
+    def refund(self, request: RefundRequest) -> Transaction:
+        mtn_ref = str(uuid.uuid4())
+        body = {
+            "amount": str(int(request.amount.amount)),
+            "currency": request.amount.currency,
+            "externalId": request.reference,
+            "payerMessage": request.payer_message or "RavenPay refund",
+            "payeeNote": request.payee_note or "RavenPay refund",
+            "referenceIdToRefund": request.reference_id_to_refund,
+        }
+        resp = self._http.post(
+            "/disbursement/v1_0/refund",
+            headers=self._disbursement_headers(mtn_ref),
+            json=body,
+        )
+        if resp.status_code not in (_HTTP_OK, _HTTP_ACCEPTED):
+            raise ProviderError(
+                f"MTN refund failed: {resp.status_code}",
+                provider="mtn",
+                status_code=resp.status_code,
+                raw=_safe_json(resp),
+            )
+        return Transaction(
+            reference=request.reference,
+            provider="mtn",
+            status=TransactionStatus.PENDING,
+            amount=request.amount,
+            provider_transaction_id=mtn_ref,
         )
 
     def parse_webhook(self, headers: dict[str, str], body: bytes) -> WebhookEvent:

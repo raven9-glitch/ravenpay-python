@@ -14,7 +14,9 @@ from ravenpay.core.exceptions import (
 )
 from ravenpay.core.models import (
     CollectRequest,
+    DisbursementRequest,
     Money,
+    RefundRequest,
     Transaction,
     TransactionStatus,
     WebhookEvent,
@@ -29,6 +31,8 @@ __all__ = [
     "MTNAdapter",
     "MTNCredentials",
     "CollectRequest",
+    "DisbursementRequest",
+    "RefundRequest",
     "Money",
     "Transaction",
     "TransactionStatus",

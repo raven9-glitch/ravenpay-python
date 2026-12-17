@@ -67,3 +67,26 @@ class WebhookEvent(BaseModel):
     status: TransactionStatus
     verified: bool
     raw: dict[str, Any] = Field(default_factory=dict)
+
+
+class DisbursementRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reference: str = Field(..., min_length=1, max_length=128)
+    amount: Money
+    msisdn: str = Field(..., description="Recipient mobile number.")
+    payee_message: str | None = Field(default=None, max_length=140)
+    payer_note: str | None = Field(default=None, max_length=140)
+
+
+class RefundRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reference: str = Field(..., min_length=1, max_length=128)
+    amount: Money
+    reference_id_to_refund: str = Field(
+        ...,
+        description="Original MTN X-Reference-Id of the collection to refund.",
+    )
+    payer_message: str | None = Field(default=None, max_length=140)
+    payee_note: str | None = Field(default=None, max_length=140)
