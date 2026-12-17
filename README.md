@@ -1,28 +1,28 @@
 # RavenPay Python SDK
 
+[![PyPI](https://img.shields.io/pypi/v/ravenpay.svg)](https://pypi.org/project/ravenpay/)
 [![CI](https://github.com/raven9-glitch/ravenpay-python/actions/workflows/ci.yml/badge.svg)](https://github.com/raven9-glitch/ravenpay-python/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 
 **One SDK. Multiple languages. African payments.**
 
-Open-source Python SDK for African mobile money. Uganda-first.
+Open-source Python SDK for African mobile money. Built and verified end-to-end against MTN MoMo Uganda.
 
-## Provider support
+## What RavenPay Does
 
-| Provider | Country | Status |
-|---|---|---|
-| MTN MoMo (Collections) | Uganda | ✅ **Tested in sandbox** — collect, status, webhooks |
-| Airtel Money | Uganda | ⬜ Planned — Phase 2 |
-| M-Pesa | Kenya | ⬜ Planned — Phase 7 |
+- **MTN MoMo Uganda (Collections)** — request-to-pay collections, bearer token auth, status polling, and webhook parsing.
+- **Reliability built in** — exponential backoff retries on status queries, safe no-retry on payment creation, and in-memory webhook deduplication.
+- **Clean core architecture** — Adapter Pattern, strict Pydantic v2 models, full exception hierarchy, strict mypy typing.
+- **Multi-provider core** — `RavenPay` client dispatches across registered adapters by provider name.
 
 ## Install
 
 ```bash
-pip install -e ".[dev]"
+pip install ravenpay
 ```
 
-## Quickstart — MTN Uganda sandbox
+## Quickstart — MTN Uganda Sandbox
 
 ```python
 import os, uuid
@@ -42,26 +42,26 @@ creds = MTNCredentials(
 client = RavenPay({"mtn": MTNAdapter(creds)})
 
 tx = client.collect("mtn", CollectRequest(
-    reference=f"my-app-{uuid.uuid4()}",
+    reference=f"app-{uuid.uuid4()}",
     amount=Money(amount=Decimal("100"), currency="EUR"),
-    msisdn="46733123454",   # sandbox SUCCESSFUL test number
+    msisdn="46733123454",
 ))
 
 final = client.wait_for_status("mtn", tx.provider_transaction_id or "", timeout=60)
 print(final.status, final.provider_financial_id)
 ```
 
-## MTN sandbox test numbers (verified 2026-12-17)
+## Verified MTN Sandbox Test Numbers
 
-| MSISDN | Behavior |
+| MSISDN | Result |
 |---|---|
-| `46733123450` | `failed` — `INTERNAL_PROCESSING_ERROR` |
-| `46733123451` | `failed` — `APPROVAL_REJECTED` |
-| `46733123452` | `failed` — `EXPIRED` (maps to `timeout`) |
+| `46733123450` | `failed` (`INTERNAL_PROCESSING_ERROR`) |
+| `46733123451` | `failed` (`APPROVAL_REJECTED`) |
+| `46733123452` | `timeout` (`EXPIRED`) |
 | `46733123453` | stays `pending` >60s |
-| `46733123454` | **`successful`** (~15-30s) + returns `financialTransactionId` |
+| `46733123454` | `successful` (~15–30s) + `financialTransactionId` |
 
-Full details: [`docs/mtn-sandbox.md`](docs/mtn-sandbox.md).
+Full details in [`docs/mtn-sandbox.md`](docs/mtn-sandbox.md).
 
 ## Development
 
@@ -69,7 +69,6 @@ Full details: [`docs/mtn-sandbox.md`](docs/mtn-sandbox.md).
 ruff check src tests
 mypy src
 pytest -q
-python scripts/mtn_sandbox_suite.py
 ```
 
 ## License
