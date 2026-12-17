@@ -1,0 +1,24 @@
+name: MTN Sandbox Weekly
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SDK
+        run: pip install -e ".[dev]"
+      - name: Run MTN sandbox suite
+        env:
+          MTN_SUBSCRIPTION_KEY: ${{ secrets.MTN_SUBSCRIPTION_KEY }}
+          MTN_API_USER: ${{ secrets.MTN_API_USER }}
+          MTN_API_KEY: ${{ secrets.MTN_API_KEY }}
+          MTN_ENVIRONMENT: sandbox
+        run: python scripts/mtn_sandbox_suite.py
