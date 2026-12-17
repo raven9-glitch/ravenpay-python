@@ -1,22 +1,45 @@
 # Changelog
 
+## [0.3.2] - 2026-12-17
+
+### Fixed
+- Collections vs Disbursement subscription key routing (`_headers` was sending disbursement key; `_disbursement_headers` was sending collections key).
+- Added `_disbursement_key()` helper to consistently pick disbursement key with collection fallback.
+
+## [0.3.1] - 2026-12-17
+
+### Fixed
+- Wrapped long lines in `adapter.py` for ruff E501 compliance.
+
+### Docs
+- Documented verified sandbox account/disbursement behavior.
+- Added provider capability tables to README.
+
+## [0.3.0] - 2026-12-17
+
+### Added
+- MTN MoMo **Disbursements** (`disburse()`), **Refunds** (`refund()`).
+- **Account APIs**: `get_balance()`, `validate_account_holder()`, `get_basic_user_info()`.
+- **Status endpoints**: `get_disbursement_status()`, `get_refund_status()`.
+- `DisbursementRequest` and `RefundRequest` models.
+- Separate disbursement token flow (`/disbursement/token/`).
+- `AccountBalance`, `AccountHolderInfo`, `BasicUserInfo` models.
+- Optional methods in `BaseProvider` (`disburse`, `refund`, `get_balance`, etc.).
+
+### Tests
+- 5 new unit tests for account/disbursement endpoints.
+- Total: 26 unit tests.
+
+## [0.2.0] - 2026-12-17
+
+### Added
+- `MTNAdapter.disburse()` and `MTNAdapter.refund()` (initial implementation).
+- `DisbursementRequest` and `RefundRequest` models.
+
 ## [0.1.0] - 2026-12-17
 
-### Core
-- `RavenPay` client with provider registry and `wait_for_status` polling helper.
-- Strict Pydantic v2 models: `Money`, `CollectRequest`, `Transaction`, `WebhookEvent`, `TransactionStatus`.
-- Full exception hierarchy (`RavenPayError`, `ProviderError`, `AuthenticationError`, etc.).
-- `BaseProvider` abstract adapter contract.
-
-### MTN MoMo Uganda (Collections)
-- OAuth token generation (`POST /collection/token/`).
-- Request-to-pay collection (`POST /collection/v1_0/requesttopay`) with plain UUID v4 `X-Reference-Id` separation.
-- Transaction status polling (`GET /collection/v1_0/requesttopay/{ref}`) with `provider_financial_id` extraction and status mapping.
-- Webhook parsing (`parse_webhook`) and `WebhookDeduplicator`.
-- Exponential backoff retries on `get_status` (5xx and network errors); no automatic retry on `collect`.
-- Verified sandbox truth table and production migration reference in `docs/mtn-sandbox.md`.
-
-### Distribution & Quality
-- 19 unit tests + 8-scenario sandbox suite.
-- Ruff + strict mypy + pytest on Python 3.11/3.12/3.13 via GitHub Actions.
-- Automated PyPI publishing on GitHub Release.
+### Added
+- Core client, models, exceptions, adapter contract.
+- MTN Uganda Collections adapter (token, collect, status, webhooks).
+- Retries on `get_status`; webhook deduplicator.
+- 26 unit tests + 8-scenario sandbox suite.

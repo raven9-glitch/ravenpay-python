@@ -7,14 +7,7 @@
 
 **One SDK. Multiple languages. African payments.**
 
-Open-source Python SDK for African mobile money. Built and verified end-to-end against MTN MoMo Uganda.
-
-## What RavenPay Does
-
-- **MTN MoMo Uganda (Collections)** — request-to-pay collections, bearer token auth, status polling, and webhook parsing.
-- **Reliability built in** — exponential backoff retries on status queries, safe no-retry on payment creation, and in-memory webhook deduplication.
-- **Clean core architecture** — Adapter Pattern, strict Pydantic v2 models, full exception hierarchy, strict mypy typing.
-- **Multi-provider core** — `RavenPay` client dispatches across registered adapters by provider name.
+Open-source Python SDK for African mobile money — starting with full MTN MoMo Uganda coverage (Collections, Disbursements, Refunds, Account APIs, Webhooks).
 
 ## Install
 
@@ -22,13 +15,34 @@ Open-source Python SDK for African mobile money. Built and verified end-to-end a
 pip install ravenpay
 ```
 
+## Provider Capabilities
+
+| Provider | Country | Collections | Disbursements | Refunds | Account | Webhooks |
+|---|---|---|---|---|---|---|
+| MTN MoMo | Uganda | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Airtel Money | Uganda | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
+
+### MTN Uganda endpoints covered
+
+- **Collections** — `collect()` → `POST /collection/v1_0/requesttopay`
+- **Collection status** — `get_status()` → `GET /collection/v1_0/requesttopay/{ref}`
+- **Disbursements** — `disburse()` → `POST /disbursement/v1_0/transfer`
+- **Disbursement status** — `get_disbursement_status()` → `GET /disbursement/v1_0/transfer/{ref}`
+- **Refunds** — `refund()` → `POST /disbursement/v1_0/refund`
+- **Refund status** — `get_refund_status()` → `GET /disbursement/v1_0/refund/{ref}`
+- **Account balance** — `get_balance()` → `GET /disbursement/v1_0/account/balance`
+- **Validate account holder** — `validate_account_holder()` → `GET /disbursement/v1_0/accountholder/msisdn/{id}/active`
+- **Basic user info** — `get_basic_user_info()` → `GET /disbursement/v1_0/accountholder/msisdn/{id}/basicuserinfo`
+- **Webhooks** — `parse_webhook()` + `WebhookDeduplicator`
+
 ## Quickstart — MTN Uganda Sandbox
 
 ```python
-import os, uuid
+import os
+import uuid
 from decimal import Decimal
 from dotenv import load_dotenv
-from ravenpay import CollectRequest, MTNAdapter, MTNCredentials, Money, RavenPay
+from ravenpay import RavenPay, MTNAdapter, MTNCredentials, CollectRequest, Money
 
 load_dotenv()
 
@@ -37,8 +51,8 @@ creds = MTNCredentials(
     api_user=os.environ["MTN_API_USER"],
     api_key=os.environ["MTN_API_KEY"],
     environment="sandbox",
+    disbursement_subscription_key=os.environ.get("MTN_DISBURSEMENT_SUBSCRIPTION_KEY"),
 )
-
 client = RavenPay({"mtn": MTNAdapter(creds)})
 
 tx = client.collect("mtn", CollectRequest(
@@ -46,10 +60,36 @@ tx = client.collect("mtn", CollectRequest(
     amount=Money(amount=Decimal("100"), currency="EUR"),
     msisdn="46733123454",
 ))
-
 final = client.wait_for_status("mtn", tx.provider_transaction_id or "", timeout=60)
 print(final.status, final.provider_financial_id)
 ```
+
+### Disbursement example
+
+```python
+from ravenpay import DisbursementRequest
+
+tx = client.disburse("mtn", DisbursementRequest(
+    reference=f"payout-{uuid.uuid4()}",
+    amount=Money(amount=Decimal("50"), currency="EUR"),
+    msisdn="46733123454",
+))
+final = client.wait_for_status("mtn", tx.provider_transaction_id or "", timeout=60)
+```
+
+### Refund example
+
+```python
+from ravenpay import RefundRequest
+
+tx = client.refund("mtn", RefundRequest(
+    reference=f"refund-{uuid.uuid4()}",
+    amount=Money(amount=Decimal("50"), currency="EUR"),
+    reference_id_to_refund="<original-mtn-reference-id>",
+))
+```
+
+> ⚠️ **Sandbox note:** Above uses MTN sandbox values (`EUR`, `46733123454`). For production Uganda, use `UGX` and real `256...` MSISDNs, set `MTNCredentials(environment="production")`, and pass the production keys.
 
 ## Verified MTN Sandbox Test Numbers
 
@@ -58,26 +98,18 @@ print(final.status, final.provider_financial_id)
 | `46733123450` | `failed` (`INTERNAL_PROCESSING_ERROR`) |
 | `46733123451` | `failed` (`APPROVAL_REJECTED`) |
 | `46733123452` | `timeout` (`EXPIRED`) |
-| `46733123453` | stays `pending` >60s |
-| `46733123454` | `successful` (~15–30s) + `financialTransactionId` |
+| `46733123453` | stays `pending` |
+| `46733123454` | `successful` (~15–30s) |
 
-Full details in [`docs/mtn-sandbox.md`](docs/mtn-sandbox.md).
+Full sandbox behavior, quirks, and production migration: [`docs/mtn-sandbox.md`](docs/mtn-sandbox.md).
 
+## Reliability
 
-### MTN Uganda endpoints covered
-
-| Endpoint | Method |
-|---|---|
-| Collections (request-to-pay) | `collect()` |
-| Collections status | `get_status()` |
-| Disbursements | `disburse()` |
-| Disbursement status | `get_disbursement_status()` |
-| Refunds | `refund()` |
-| Refund status | `get_refund_status()` |
-| Account balance | `get_balance()` *(sandbox returns 500 — see docs)* |
-| Validate account holder | `validate_account_holder()` *(sandbox returns 500 — see docs)* |
-| Basic user info | `get_basic_user_info()` ✅ returns `Sand Box` in sandbox |
-| Webhooks | `parse_webhook()` |
+- Exponential backoff retries on `get_status` (safe retries only on status queries)
+- `collect` and `disburse` never retry automatically — prevents double charges
+- `wait_for_status` polling helper
+- `WebhookDeduplicator` for duplicate callback protection
+- Separate Collections and Disbursement tokens/keys routed correctly
 
 ## Development
 
