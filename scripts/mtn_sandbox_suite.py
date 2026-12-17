@@ -33,6 +33,7 @@ def _client() -> RavenPay:
         api_user=os.environ["MTN_API_USER"],
         api_key=os.environ["MTN_API_KEY"],
         environment=os.environ.get("MTN_ENVIRONMENT", "sandbox"),  # type: ignore[arg-type]
+        disbursement_subscription_key=os.environ.get("MTN_DISBURSEMENT_SUBSCRIPTION_KEY"),
     )
     return RavenPay({"mtn": MTNAdapter(creds)})
 
@@ -134,6 +135,41 @@ def case_unknown_reference_status() -> str:
 
 # ----------------- runner -----------------
 
+
+
+def case_basic_user_info() -> str:
+    client = _client()
+    info = client.get_basic_user_info("mtn", SUCCESS_NUMBER)
+    return f"given={info.given_name} family={info.family_name}"
+
+
+def case_balance_sandbox() -> str:
+    client = _client()
+    try:
+        client.get_balance("mtn")
+        return "unexpected 200"
+    except ProviderError as e:
+        return f"raised {e.status_code} (expected 500 in sandbox)"
+
+
+def case_validate_holder_sandbox() -> str:
+    client = _client()
+    try:
+        client.validate_account_holder("mtn", SUCCESS_NUMBER)
+        return "unexpected 200"
+    except ProviderError as e:
+        return f"raised {e.status_code} (expected 500 in sandbox)"
+
+
+def case_disbursement_unknown_ref() -> str:
+    client = _client()
+    try:
+        client.get_disbursement_status("mtn", str(uuid.uuid4()))
+        return "unexpected 200"
+    except ProviderError as e:
+        return f"raised {e.status_code} (expected 404)"
+
+
 CASES: list[Case] = [
     Case("success (46733123454)", case_success),
     Case("failed (46733123450)", case_failed),
@@ -143,6 +179,10 @@ CASES: list[Case] = [
     Case("bad currency (UGX)", case_bad_currency),
     Case("bad number (256700000000)", case_bad_number),
     Case("status unknown reference", case_unknown_reference_status),
+    Case("basic user info", case_basic_user_info),
+    Case("balance (sandbox 500)", case_balance_sandbox),
+    Case("validate holder (sandbox 500)", case_validate_holder_sandbox),
+    Case("disbursement unknown ref (404)", case_disbursement_unknown_ref),
 ]
 
 

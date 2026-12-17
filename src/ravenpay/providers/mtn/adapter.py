@@ -53,7 +53,7 @@ class MTNAdapter(BaseProvider):
             "/collection/token/",
             headers={
                 "Authorization": self._basic_auth_header(),
-                "Ocp-Apim-Subscription-Key": self._disbursement_key(),
+                "Ocp-Apim-Subscription-Key": self._creds.subscription_key,
                 "Content-Type": "application/json",
             },
             json={},
@@ -106,7 +106,7 @@ class MTNAdapter(BaseProvider):
             "Authorization": f"Bearer {token}",
             "X-Reference-Id": mtn_reference,
             "X-Target-Environment": self._creds.environment,
-            "Ocp-Apim-Subscription-Key": self._disbursement_key(),
+            "Ocp-Apim-Subscription-Key": self._creds.subscription_key,
             "Content-Type": "application/json",
         }
 
