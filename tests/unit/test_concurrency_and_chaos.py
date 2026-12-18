@@ -11,6 +11,7 @@ import httpx
 import pytest
 import respx
 
+from ravenpay import RavenPay
 from ravenpay.core.exceptions import ProviderError
 from ravenpay.core.models import CollectRequest, Money, TransactionStatus
 from ravenpay.providers.mtn.adapter import MTNAdapter
@@ -21,6 +22,7 @@ HTTP_OK = 200
 HTTP_ACCEPTED = 202
 HTTP_TOO_MANY = 429
 HTTP_SERVER_ERR = 500
+WAIT_TIMEOUT_MAX = 6
 THREAD_COUNT = 50
 
 
@@ -103,7 +105,6 @@ def test_rate_limit_429_raises_provider_error():
 @respx.mock
 def test_wait_for_status_times_out_gracefully():
     """PENDING forever must exit at timeout — not hang."""
-    from ravenpay import RavenPay
 
     respx.post(f"{BASE}/collection/token/").mock(
         return_value=httpx.Response(HTTP_OK, json={"access_token": "tok"})
@@ -118,4 +119,4 @@ def test_wait_for_status_times_out_gracefully():
     tx = client.wait_for_status("mtn", ref, timeout=3, interval=1)
     elapsed = time.time() - start
     assert tx.status == TransactionStatus.PENDING
-    assert elapsed < 6  # must not hang
+    assert elapsed < WAIT_TIMEOUT_MAX
