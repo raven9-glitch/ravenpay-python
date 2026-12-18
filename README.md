@@ -1,5 +1,4 @@
 <!-- Built by RSSA — Raven Software and Systems Architecture -->
-
 # RavenPay Python SDK
 
 [![PyPI](https://img.shields.io/pypi/v/ravenpay.svg)](https://pypi.org/project/ravenpay/)
@@ -12,9 +11,15 @@
 
 Open-source Python SDK for African mobile money — starting with complete MTN MoMo Uganda coverage: Collections, Disbursements, Refunds, Account APIs, and Webhooks.
 
+**v0.3.4** — verified under 50-thread concurrency, 429 rate-limit, and timeout chaos tests (30 unit tests, 12 live sandbox cases).
+
 ## Install
 
+> **Tip — use a virtual environment.** Modern Linux/macOS pip refuses global installs (`externally-managed-environment`).
+
 ```bash
+python -m venv .venv
+source .venv/bin/activate      # fish: source .venv/bin/activate.fish
 pip install ravenpay
 ```
 
@@ -43,8 +48,7 @@ pip install ravenpay
 ## Quickstart — MTN Uganda Sandbox
 
 ```python
-import os
-import uuid
+import os, uuid
 from decimal import Decimal
 from dotenv import load_dotenv
 from ravenpay import RavenPay, MTNAdapter, MTNCredentials, CollectRequest, Money
@@ -98,13 +102,8 @@ tx = client.refund("mtn", RefundRequest(
 
 ```python
 bal = client.get_balance("mtn")
-print(bal.available_balance, bal.currency)
-
 info = client.get_basic_user_info("mtn", "46733123454")
-print(info.given_name, info.family_name)
-
 holder = client.validate_account_holder("mtn", "46733123454")
-print(holder.active)
 ```
 
 > ⚠️ **Sandbox vs Production:** Sandbox uses `EUR` and Swedish test MSISDNs (`46733123450`–`46733123454`). Production Uganda uses `UGX` and real `256...` numbers, with `MTNCredentials(environment="production")` and production keys.
@@ -119,22 +118,21 @@ print(holder.active)
 | `46733123453` | stays `pending` |
 | `46733123454` | `successful` (~15–30s) + `financialTransactionId` |
 
-## Reliability
+## Reliability & Testing
 
 - Exponential backoff retries on `get_status` (safe retries on status queries only)
 - `collect` and `disburse` never retry automatically — prevents double charges
-- `wait_for_status` polling helper
+- `wait_for_status` polling helper with timeout safety
 - `WebhookDeduplicator` for duplicate callback protection
 - Separate Collections and Disbursement tokens / keys routed correctly
-- 26 unit tests + 12-case sandbox verification suite (weekly on CI)
+- **50-thread concurrent collect test** — proven thread-safe, unique UUIDs per call
+- **Chaos tests** — 500 retries, 429 rate-limit, timeout handling
+- 30 unit tests (`respx`-mocked, no network) + 12-case live sandbox suite (weekly CI)
+- CI on Python 3.11 / 3.12 / 3.13
 
 ## Versioning
 
-RavenPay follows [Semantic Versioning](https://semver.org/). Pre-1.0 (0.x.x) releases may include breaking changes between minor versions. Check [`CHANGELOG.md`](CHANGELOG.md) before upgrading.
-
-- `0.x.y` → `0.x.z` (patch): safe — bug fixes only
-- `0.x.0` → `0.y.0` (minor, pre-1.0): may include breaking changes
-- `1.0.0+`: stable — additive changes only
+Follows [Semantic Versioning](https://semver.org/). Pre-1.0 (0.x.x) may include breaking changes between minor versions. Check [`CHANGELOG.md`](CHANGELOG.md) before upgrading.
 
 ## Updating
 
@@ -142,20 +140,11 @@ RavenPay follows [Semantic Versioning](https://semver.org/). Pre-1.0 (0.x.x) rel
 pip install --upgrade ravenpay
 ```
 
-Pin a version in your app:
-
-```text
-ravenpay==0.3.2
-```
-
-Watch releases at: https://github.com/raven9-glitch/ravenpay-python/releases
-
 ## Documentation
 
-- [`docs/mtn-sandbox.md`](docs/mtn-sandbox.md) — verified MTN sandbox behavior, quirks, and production migration checklist
-- [`examples/mtn_collect_example.py`](examples/mtn_collect_example.py) — copy-paste runnable sample
-- [`CHANGELOG.md`](CHANGELOG.md) — version-by-version changes
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to contribute
+- [`docs/mtn-sandbox.md`](docs/mtn-sandbox.md) — verified sandbox behavior + quirks
+- [`docs/mtn-complete-reference.md`](docs/mtn-complete-reference.md) — full MTN reference (setup, endpoints, errors, fixes)
+- [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
 ## Development
 
@@ -165,6 +154,12 @@ mypy src
 pytest -q
 python scripts/mtn_sandbox_suite.py
 ```
+
+## Built by
+
+**RSSA — Raven Software and Systems Architecture**
+
+RavenPay is developed and maintained under RSSA, building open-source infrastructure for African payments.
 
 ## License
 
