@@ -13,6 +13,9 @@ Open-source Python SDK for African mobile money — starting with complete MTN M
 
 **v0.3.4** — verified under 50-thread concurrency, 429 rate-limit, and timeout chaos tests (30 unit tests, 12 live sandbox cases).
 
+
+> ⚠️ **Honest status:** MTN Uganda, **sandbox-verified**. Not audited. Not yet tested with production merchant keys. Use at your own risk for real money. See [SECURITY.md](SECURITY.md) for details.
+
 ## Install
 
 > **Tip — use a virtual environment.** Modern Linux/macOS pip refuses global installs (`externally-managed-environment`).
