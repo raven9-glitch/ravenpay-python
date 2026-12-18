@@ -187,3 +187,5 @@ GitHub Actions auto-publishes to PyPI on release.
 ---
 
 *RavenPay — One SDK. Multiple languages. African payments.*
+
+*Built by RSSA — Raven Software and Systems Architecture.*

@@ -1,3 +1,5 @@
+<!-- Built by RSSA — Raven Software and Systems Architecture -->
+
 # RavenPay Python SDK
 
 [![PyPI](https://img.shields.io/pypi/v/ravenpay.svg)](https://pypi.org/project/ravenpay/)

@@ -9,7 +9,7 @@ description = "Open-source payment integration SDK for African mobile money — 
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "RavenPay Contributors" }]
+authors = [{ name = "RSSA — Raven Software and Systems Architecture" }]
 keywords = ["payments", "mobile-money", "mtn", "airtel", "africa", "uganda", "sdk"]
 classifiers = [
     "Development Status :: 3 - Alpha",
