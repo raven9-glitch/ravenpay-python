@@ -162,6 +162,9 @@ pip install --upgrade ravenpay
 | 0.1.0 | Collections + status + webhooks |
 
 
+
+> **What \`pip install ravenpay\` ships:** only \`src/ravenpay/\` — the SDK library. The tests, scripts, docs, and examples are in the GitHub repo, not in the installed package. That keeps the package tiny (~13 KB) and fast to install.
+
 ## Repository layout
 
 \`\`\`text
