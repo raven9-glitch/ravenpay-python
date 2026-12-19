@@ -161,6 +161,71 @@ pip install --upgrade ravenpay
 | 0.2.0 | Disbursements + Refunds |
 | 0.1.0 | Collections + status + webhooks |
 
+
+## Repository layout
+
+\`\`\`text
+ravenpay-python/
+├── src/ravenpay/              # The SDK itself (what pip install ships)
+│   ├── core/                  # Shared logic — no provider-specific code
+│   │   ├── client.py          #   RavenPay class — dispatches to adapters
+│   │   ├── models.py          #   Pydantic models: Money, CollectRequest, Transaction, etc.
+│   │   └── exceptions.py      #   Error hierarchy: RavenPayError, ProviderError, ...
+│   │
+│   └── providers/             # One folder per provider
+│       ├── base.py            #   BaseProvider ABC — contract every adapter implements
+│       ├── mtn/               #   MTN MoMo Uganda (complete)
+│       │   ├── adapter.py     #     MTNAdapter — all MTN endpoints
+│       │   └── credentials.py #     MTNCredentials dataclass
+│       └── airtel/            #   Airtel Uganda (skeleton — awaiting contributor)
+│
+├── tests/                     # Unit tests (mocked, no network)
+│   ├── unit/                  #   One test file per feature area
+│   └── fixtures/              #   Recorded MTN responses for respx mocks
+│
+├── scripts/
+│   ├── mtn_sandbox_suite.py   # Live sandbox suite (12 cases, weekly CI)
+│   ├── sync_secrets.fish      # Pushes .env values to GitHub Actions Secrets
+│   └── release.fish           # One-command release: test → bump → tag → publish
+│
+├── examples/                  # Copy-paste runnable scripts
+│   └── mtn_collect_example.py # First real payment in 20 lines
+│
+├── docs/                      # Long-form reference documentation
+│   ├── mtn-sandbox.md         # Verified sandbox quirks + production migration
+│   └── mtn-complete-reference.md  # Full MTN reference (endpoints, errors, fixes)
+│
+├── .github/workflows/         # GitHub Actions — runs on every push
+│   ├── ci.yml                 #   ruff + mypy + pytest on Python 3.11/3.12/3.13
+│   ├── publish.yml            #   Auto-publishes to PyPI on GitHub Release
+│   └── mtn-sandbox-weekly.yml #   Weekly live sandbox test (Monday 06:00 UTC)
+│
+├── pyproject.toml             # Package metadata + tool config (ruff, mypy, pytest)
+├── CHANGELOG.md               # What changed in each version
+├── CONTRIBUTING.md            # How to contribute — providers, tests, docs
+├── SECURITY.md                # Honest limitations + disclosure
+├── LICENSE                    # MIT
+└── README.md                  # You are here
+\`\`\`
+
+### Where to add a new provider
+
+1. Copy \`src/ravenpay/providers/mtn/\` → \`src/ravenpay/providers/<new>/\`
+2. Rename classes: \`MTNAdapter\` → \`AirtelAdapter\`, etc.
+3. Implement the 3 required methods from \`BaseProvider\`: \`collect\`, \`get_status\`, \`parse_webhook\`
+4. Add tests in \`tests/unit/test_<new>_adapter.py\`
+5. Add a live sandbox suite in \`scripts/<new>_sandbox_suite.py\`
+6. Document quirks in \`docs/<new>-sandbox.md\`
+7. Export from \`src/ravenpay/__init__.py\`
+
+### Where the SDK code stops and tests begin
+
+- **\`src/ravenpay/\`** — production code. Everything imported by end users.
+- **\`tests/\`** — never imported by the package. Only run by pytest.
+- **\`scripts/\`** — dev tooling. Not shipped with the package.
+- **\`examples/\`** — copy-paste sample code.
+- **\`docs/\`** — markdown docs. Not shipped with the package (except links in README).
+
 ## Development
 
 ```fish
