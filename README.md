@@ -199,11 +199,11 @@ ravenpay-python/
 
 | Step | File | What happens |
 |------|------|--------------|
-| 1 | your code | `client.collect("mtn", CollectRequest(...))` |
-| 2 | `core/client.py` | Looks up the `mtn` adapter |
-| 3 | `providers/mtn/adapter.py` | Authenticates, builds payload, calls MTN |
+| 1 | Your code | `client.collect("mtn", CollectRequest(...))` |
+| 2 | `core/client.py` | Looks up the `mtn` adapter by provider name |
+| 3 | `providers/mtn/adapter.py` | Authenticates, builds payload, POSTs to MTN |
 | 4 | `core/models.py` | Wraps MTN response in `Transaction` |
-| 5 | — | Returns `Transaction(status=PENDING)` |
+| 5 | Returned to caller | `Transaction(status=PENDING)` |
 
 ### Adding a new provider
 
@@ -216,6 +216,7 @@ ravenpay-python/
 7. Export from `src/ravenpay/__init__.py`
 
 ---
+
 
 ## Development
 
