@@ -149,6 +149,18 @@ pip install --upgrade ravenpay
 - [`docs/mtn-complete-reference.md`](docs/mtn-complete-reference.md) — full MTN reference (setup, endpoints, errors, fixes)
 - [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
+
+
+## Version highlights
+
+| Version | What landed |
+|---|---|
+| **0.3.4** | 50-thread concurrency test, 429 retries, timeout safety — production-grade reliability |
+| 0.3.2 | Key routing fix — Collections vs Disbursements separate keys |
+| 0.3.0 | Full MTN Uganda coverage: Account APIs, disbursement status, refund status |
+| 0.2.0 | Disbursements + Refunds |
+| 0.1.0 | Collections + status + webhooks |
+
 ## Development
 
 ```fish
