@@ -218,6 +218,20 @@ ravenpay-python/
 ---
 
 
+
+## Open for contributors
+
+We are looking for co-maintainers to add new providers:
+
+- 🇰🇪 **[M-Pesa Daraja adapter (Kenya)](https://github.com/raven9-glitch/ravenpay-python/issues/1)** — `help wanted`
+- 🇺🇬 **[Airtel Money Uganda adapter](https://github.com/raven9-glitch/ravenpay-python/issues/2)** — `help wanted`
+
+Both issues have full scope, credential requirements, and links to the MTN adapter as the template.
+If you code African payments — claim one. We review, pair, and ship together.
+
+---
+
+
 ## Development
 
 ```fish
